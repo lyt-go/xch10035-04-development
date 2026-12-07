@@ -45,12 +45,16 @@ class TestSeedData:
     """验证种子数据结构和内容正确性。"""
 
     def test_modules_all_have_data(self, fresh_client):
-        """所有20个模块都应有种子数据。"""
+        """所有业务模块都应可加载，除救护资格单（由候办邀约动态生成）外都有种子数据。"""
         from app.store import store
         names = store.module_names()
-        assert len(names) == 20, f"应有20个模块，实际 {len(names)}"
+        assert len(names) == 21, f"应有21个模块，实际 {len(names)}"
         for name in names:
             rows = store.rows(name)
+            if name == "rescue_dispatch":
+                # 救护资格单初始为空，由风险救护候办发出邀约时生成。
+                assert rows == []
+                continue
             assert len(rows) > 0, f"模块 {name} 应有种子数据"
 
     def test_trees_have_unique_codes(self, fresh_client):
@@ -364,14 +368,14 @@ class TestAPI:
         assert resp.status_code == 200
         data = resp.json()
         assert data["ok"] is True
-        assert data["modules"] == 20
+        assert data["modules"] == 21
 
     def test_overview_has_all_modules(self, fresh_client):
         """运营概览应包含所有模块的统计信息。"""
         resp = fresh_client.get("/api/overview")
         assert resp.status_code == 200
         data = resp.json()
-        assert len(data["modules"]) == 20
+        assert len(data["modules"]) == 21
         assert len(data["cards"]) == 4
 
     def test_list_entries_with_filters(self, fresh_client):
